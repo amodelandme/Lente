@@ -35,8 +35,12 @@ jobs:
           cache: true
           cache-dependency-path: "**/packages.lock.json"
 
-      - name: Show SDK
-        run: dotnet --version
+      # latestPatch would let a newer preinstalled 10.0.1xx win; CI is the reference build, so require the pin.
+      - name: Verify SDK is the pinned version
+        run: |
+          actual="$(dotnet --version)"
+          echo "SDK: $actual"
+          test "$actual" = "${{ steps.sdk.outputs.version }}"
 
       - run: dotnet tool restore
       - run: dotnet restore Lente.slnx --locked-mode

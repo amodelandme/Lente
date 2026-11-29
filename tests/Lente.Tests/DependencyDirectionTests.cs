@@ -9,9 +9,10 @@ public sealed class DependencyDirectionTests
     [InlineData("Lente.Site")]
     public void Core_does_not_reference_outer_layers(string forbidden)
     {
-        var core = Assembly.Load(new AssemblyName("Lente.Core"));
-
-        IEnumerable<string?> referenced = core.GetReferencedAssemblies().Select(a => a.Name);
+        IEnumerable<string?> referenced = Assembly
+            .Load(new AssemblyName("Lente.Core"))
+            .GetReferencedAssemblies()
+            .Select(a => a.Name);
 
         Assert.DoesNotContain(forbidden, referenced);
     }
