@@ -5,4 +5,3 @@ TestResults/
 *.user
 .vs/
 .idea/
-*.received.*
