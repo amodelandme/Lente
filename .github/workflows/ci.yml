@@ -27,7 +27,8 @@ jobs:
       # setup-dotnet turns rollForward=latestPatch into "newest 10.0.1xx", so pass the exact pinned version.
       - name: Read pinned SDK version
         id: sdk
-        run: echo "version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' global.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' global.json)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
