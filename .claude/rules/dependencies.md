@@ -38,9 +38,15 @@ Every dependency is code we ship, trust, and maintain. Lente is MIT-licensed and
 |---|---|
 | `Microsoft.CodeAnalysis.CSharp.Workspaces`, `Microsoft.CodeAnalysis.Workspaces.MSBuild` | Roslyn semantic analysis |
 | `Microsoft.Build.Locator` | Locate the SDK's MSBuild |
-| `System.CommandLine` | CLI parsing (check the current stable version before use) |
-| xUnit + Verify (tests only) | Unit and golden/snapshot tests |
+| `System.CommandLine` | CLI parsing (3.0.0 stable as of 2026-11-28) |
+| `xunit.v3` (tests only) | Unit tests, on Microsoft.Testing.Platform |
 | CSharpier (local tool) | Formatting gate |
+
+## Rejected
+
+| Package | Why |
+|---|---|
+| `Verify` / `Verify.XunitV3` | From v33 a build-time maintenance-fee check fails the build unless an exemption is declared and renewed at least yearly (2026-11-28). Golden tests need only a byte comparison, so a small in-repo helper replaces it |
 
 ## Front-end assets (`src/Lente.Site/assets/`)
 

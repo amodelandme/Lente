@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # setup-dotnet turns rollForward=latestPatch into "newest 10.0.1xx", so pass the exact pinned version.
+      - name: Read pinned SDK version
+        id: sdk
+        run: |
+          echo "version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' global.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          # A private install dir hides the runner's preinstalled SDKs, so latestPatch can only find the pin.
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ steps.sdk.outputs.version }}
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+
+      # latestPatch would let a newer preinstalled 10.0.1xx win; CI is the reference build, so require the pin.
+      - name: Verify SDK is the pinned version
+        run: |
+          actual="$(dotnet --version)"
+          echo "SDK: $actual"
+          test "$actual" = "${{ steps.sdk.outputs.version }}"
+
+      - run: dotnet tool restore
+      - run: dotnet restore Lente.slnx --locked-mode
+      - run: dotnet csharpier check .
+      - run: dotnet build Lente.slnx --no-restore -p:TreatWarningsAsErrors=true
+      - run: dotnet test --solution Lente.slnx --no-build

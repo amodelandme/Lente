@@ -1,0 +1,25 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- CI sets CI=true, so a restore there fails instead of changing a lock file. -->
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+
+    <!-- Set by hand until versioning is automated (design §15). The SDK appends the commit SHA to the informational version. -->
+    <Version>0.0.1</Version>
+    <Authors>Jose E. Rodriguez-Marrero</Authors>
+    <Copyright>Copyright (c) 2026 Jose E. Rodriguez-Marrero</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/amodelandme/Lente</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/amodelandme/Lente</PackageProjectUrl>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

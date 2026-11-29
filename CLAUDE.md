@@ -21,15 +21,15 @@ Read `docs/design.md` before any non-trivial change. Hard-to-reverse decisions a
 
 ## Commands
 
-Run these before calling work done. (The skeleton is created in milestone M0. Update this section if names change.)
+Run these before calling work done. CI runs the same gate on Ubuntu, Windows and macOS. Update this section if names change.
 
 ```bash
 dotnet tool restore                        # CSharpier and other local tools
-dotnet restore Lente.slnx                  # lock files enforced
+dotnet restore Lente.slnx                  # lock files enforced (locked mode when CI=true)
 dotnet csharpier check .                   # format gate; fix with `dotnet csharpier format .`
 dotnet build Lente.slnx --no-restore -p:TreatWarningsAsErrors=true
-dotnet test Lente.slnx --no-build
-dotnet run --project src/Lente.Cli -- facts --trust <path-to-sln>   # smoke run against a real solution
+dotnet test --solution Lente.slnx --no-build   # Microsoft.Testing.Platform needs --solution
+dotnet run --project src/Lente.Cli -- facts --trust <path-to-sln>   # smoke run against a real solution (from M1)
 ```
 
 - A build warning fails the build. Fix it; never suppress it without asking.
@@ -80,6 +80,7 @@ dotnet run --project src/Lente.Cli -- facts --trust <path-to-sln>   # smoke run 
 | `docs/design.md` | Any decision changes. Draft until v1 ships, then frozen |
 | `docs/adr/NNNN-*.md` | A hard-to-reverse decision is made or superseded. Never edit an accepted ADR; supersede it |
 | `CONTEXT.md` | A domain term is added or sharpened. Glossary only, no implementation detail |
+| `README.md` | A milestone completes (status line, milestone table) or user-facing behavior changes. Never describe features that don't work yet. Each milestone's last ticket is its close-out: README update plus the demo |
 
 Work in progress lives in **GitHub issues** (a spec issue per milestone, child tickets per slice). What was built is recorded in **PR descriptions**. There are no spec or implementation-notes files in the repo.
 

@@ -314,7 +314,7 @@ Offered during `lente init`. **The default is none.**
 
 ## 10. Packaging & adapters (Q7, Q8, ADR-0004)
 
-- **The CLI** is a NuGet dotnet tool (`Lente.Cli`, command `lente`). **The skills** follow the Agent Skills `SKILL.md` standard.
+- **The CLI** is a NuGet dotnet tool: package ID `Lente` (project `Lente.Cli`), command `lente`, installed with `dotnet tool install -g Lente`. **The skills** follow the Agent Skills `SKILL.md` standard.
 - **Adapters** are installed with `lente init --harness <name>`. They add harness-specific extras: hooks, LSP config, slash commands, question UIs.
   - **v1:** Claude Code (plugin: skill, docs-gate hook, C# LSP config); Pi (package: skill, extension gate).
   - **Later:** Codex, Cursor.
@@ -389,6 +389,7 @@ M0 and M2 should not be skipped. A polished M2 is a strong portfolio piece on it
 | Codex / Cursor adapters | Core v1 is stable and the Pi adapter has proven the portability claim |
 | VS Code extension (host adapter) | v1 has shipped and the site template is stable |
 | Legacy non-SDK projects | Someone wants a legacy codebase explained |
+| Automated versioning (e.g. MinVer from git tags); until then the version is set by hand in `Directory.Build.props` | Releases become frequent, or at the latest when preparing the NuGet v1.0 release (M5) |
 
 ## 16. Risks & open questions
 
@@ -399,7 +400,7 @@ M0 and M2 should not be skipped. A polished M2 is a strong portfolio piece on it
 | The facts schema changes between versions | Version the schema; `lente facts` writes `schemaVersion`; migrations or regeneration on mismatch |
 | Pi adapter assumptions | Verify extension and permission-gate APIs before M5 |
 | Whether Claude Code's LSP plugin works in the VS Code extension | Verify early (Q2 note) |
-| The name `Lente` on NuGet and GitHub | Run `dotnet tool search lente`; publish `0.0.1` early to reserve the ID |
+| The name `Lente` on NuGet and GitHub | `Lente` was free on 2026-11-28. Reserved in M0 by publishing `0.0.1` by hand, unlisted |
 | Novices overwhelmed | Beginner level, short annotations, one diagram at a time |
 
 ## 17. Influences
