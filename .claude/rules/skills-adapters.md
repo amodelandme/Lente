@@ -23,4 +23,4 @@ paths:
 - Adapters add extras only (hooks, LSP config, slash-command wiring, permission gates). **No analysis logic, no duplicated skill content.** Install and copy from `skills/`.
 - A harness feature may *strengthen* a rule the CLI already enforces (e.g. the docs-gate hook), never replace it.
 - Each adapter has a README listing what it installs and how to uninstall it.
-- Verify harness capabilities against current docs before building an adapter; record what you checked in the implementation notes.
+- Verify harness capabilities against current docs before building an adapter; record what you checked in the PR description.

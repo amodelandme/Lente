@@ -24,7 +24,7 @@ Developers spend a large share of their time just *understanding* code. Joining 
 3. **A small context footprint.** Every query has a predictable, budgeted token cost. The AI almost never reads raw source or docs in bulk.
 4. **Visual first.** Interactive graphs, step-through flows and diagrams are central, not extras.
 5. **Works with any .NET solution and any agent harness.** The core makes no assumptions about the architecture or the harness.
-6. **Honesty.** Every claim is labeled: extracted fact, documented reason, inferred reason, or conceptual illustration.
+6. **Honesty.** Every claim is labeled: extracted fact (cites its fact ID), documented reason, inferred reason, or conceptual illustration. Every structural edge also carries a compiler-set confidence label (§6.7).
 
 ### What success looks like
 
@@ -74,7 +74,7 @@ The first project Lente is tested on is **Banderas** (an ASP.NET Core feature-fl
                                        │
  repo docs ──docs index (Q6)───────────┤  (docs read only on demand, per policy)
                                        ▼
-                         AI narrator (/understand)
+                           agent (/understand)
                                        │  cites fact IDs, never invents structure
                                        ▼
           docs/understanding/*.md  +  .lente/…/annotations.json  +  components.json
@@ -98,7 +98,7 @@ The first project Lente is tested on is **Banderas** (an ASP.NET Core feature-fl
 ```
 
 - `facts.commit: false` in the config lets large repos keep facts out of git.
-- Each story file records the **facts hash** it was written from; `lente status` reports which story files are stale.
+- Each story file records hashes of **only what it cites**: the facts it references and the docs index sections behind its 📄 claims. A story file is stale only when something it cites has changed; `lente status` reports which story files are stale and why (e.g. "`flows/evaluate.md`: `di:IRolloutStrategy` changed"). New facts that nothing cites don't make a story stale; `lente diff` and `/understand changes` surface them.
 
 ### 4.4 Lente's own repo layout
 
@@ -141,7 +141,8 @@ Lente/
 | 4 | `di` | Service → implementation → lifetime, plus where it's registered | `IBanderasService` → `BanderasService` (Scoped) |
 | 5 | `flow` ⭐ | Call chain from an endpoint, resolving interfaces through DI facts | Controller → `IBanderasService` → `BanderasService` → `FeatureEvaluator` → `IRolloutStrategy` → `IBanderasRepository` |
 | 6 | `rules` | Architecture rules from the config, checked against the code (for teaching, not enforcement) | "`Flag` never appears in an `IBanderasService` signature" |
-| 7 | `docs` | Docs index: titles, headings, version/date, which symbols each section mentions, token estimates | `FeatureEvaluator` → evaluation-engine notes §Fail closed |
+
+The docs index is **not** a lens: it reads what authors wrote, not what the compiler found, so its entries are not facts (§7).
 
 Every edge has a **confidence label**: `resolved` | `ambiguous (N candidates)` | `unresolved` (ADR-0005).
 
@@ -167,19 +168,20 @@ source: not included (use --source)
 - Default budget is about 2k tokens. When it would go over, lists get shortened ("+14 more"); fields are never cut off midway.
 - Opt-in extras: `--source`, `--depth 2`, `--docs` (goes through the docs policy).
 - Fuzzy lookup. If a name is ambiguous it returns a short list of candidates, never a guess.
+- `component` is the symbol's business component from `components.json`, or `unassigned` when none has been accepted (always `unassigned` before M5). It never falls back to the project.
 - Used by every caller: tour stops, `/understand about`, `/understand changes`, the site's "Ask about this" button, and subagents.
 
 ### 5.6 CLI verbs (Q22)
 
 ```
-lente init [--agent <name>] [--hook] [--ci github]
+lente init [--harness <name>] [--hook] [--ci github]
 lente facts [--check] [--no-analyzers] [--trust]
-lente status            # stale facts? stale story? unassigned components?
+lente status            # stale facts? stale docs index? stale story? unassigned symbols?
 lente diff [--since <ref>]
 lente context <symbol> [--budget N] [--source] [--depth N] [--docs]
 lente render            # Mermaid diagrams from facts
 lente site [--open]     # single-file understanding.html
-lente verify            # annotations/story: schema + every cited fact ID exists
+lente verify            # story + annotations: schema, every cited fact ID exists, every claim cited or labeled
 lente docs read <section>   # the only way the agent reads docs; enforces the policy
 ```
 
@@ -194,20 +196,22 @@ lente docs read <section>   # the only way the agent reads docs; enforces the po
 /understand changes [--since <ref>]
 /understand about <symbol>
 /understand components
-/understand init [--agent <name>] [--hook] [--ci github]
+/understand init [--harness <name>] [--hook] [--ci github]
 ```
 
 There is **one skill** with a short router `SKILL.md`. The instructions for each mode live in `modes/*.md` and load only when that mode runs, which keeps the skill's footprint small.
 
 ### 6.2 Map mode (Q4, Q14–Q16)
 
-The order of the map follows how people learn a codebase: big picture → modules → details.
+Map mode writes the **story**: the saved explanation under `docs/understanding/`. Its order follows how people learn a codebase: big picture → components → details.
 
 1. `start-here.md`: summary, entry point, how to run it, suggested reading order.
 2. `overview.md`: layers and components, with the main diagrams embedded.
 3. `flows/*.md`: one per important endpoint.
 4. `annotations.json`: short and long explanations per node and edge, keyed by fact ID.
-5. `lente verify` must pass before the map counts as done.
+5. `lente verify` must pass before map mode counts as done.
+
+Explanations given in a session (tour stops, `about`, `changes`) are **answers**, not story: they carry honesty labels but are never saved, verified or stale.
 
 ### 6.3 Tour mode (Q18)
 
@@ -231,8 +235,9 @@ One path per session; `--resume` continues from the saved position.
 ### 6.5 Business components (Q16)
 
 ```
-/understand components → AI proposes groups + natural-language edge labels (🎨 conceptual)
-  → lente verify: every member is a real fact ID; coverage report + "Unassigned" bucket
+/understand components → AI proposes groups + component relationships with plain-language wording (🎨 conceptual)
+  → lente verify: every member is a real fact ID; every component relationship is backed by ≥1 real edge
+    between member symbols; coverage report + "Unassigned" bucket
   → you accept/edit → .lente/components.json (committed, stable)
   → later: re-propose only for new or removed symbols
 ```
@@ -243,19 +248,34 @@ One path per session; `--resume` continues from the saved position.
 - Before diffing, it checks that the facts match the code and offers to regenerate if they don't.
 - Explains only the delta, in the session. Updating the story is a separate choice.
 
-### 6.7 Honesty labels
+### 6.7 Labels
+
+Two separate kinds of label, set by different parties.
+
+**Honesty labels** are set by the agent on every claim in a story or an answer:
 
 | Label | Meaning |
 |---|---|
+| extracted | Stated by a fact. Shown by citing the fact ID, with no emoji |
 | 📄 documented | The reason comes from a repo doc (linked) |
 | 🔍 inferred | The reason was inferred from code; not confirmed |
-| 🎨 conceptual | An AI-drawn teaching diagram or grouping, not an extracted fact |
-| `resolved` / `ambiguous` / `unresolved` | Confidence of a structural edge |
+| 🎨 conceptual | An AI-drawn teaching diagram, grouping or wording, not an extracted fact |
+
+`lente verify` rejects any story claim that has neither a fact citation nor a 📄/🔍/🎨 marker. An unlabeled claim is never treated as extracted.
+
+**Confidence labels** are set by the compiler on every structural edge (ADR-0005):
+
+| Label | Meaning |
+|---|---|
+| `resolved` | Exactly one target, determined statically |
+| `ambiguous (N candidates)` | Several candidates; they're listed |
+| `unresolved` | The target can't be determined statically |
 
 ## 7. Documentation policy (Q6, ADR-0003)
 
 - **Code first.** Docs are never read in bulk. (In Banderas, `Docs/Decisions` is ~1.04 MB, about 2.5× the size of the C# source.)
-- The deterministic **docs index** is built only *if docs exist*.
+- The deterministic **docs index** is built only *if docs exist*: titles, headings, version/date, which symbols each section mentions, token estimates. It is sorted and golden-tested like facts, but it is **not** facts and not a lens. It has its own staleness check against the doc files.
+- `lente context` shows **doc pointers**: links from a symbol to the index sections that mention it (e.g. `FeatureEvaluator` → evaluation-engine notes §Fail closed). They are not edges and carry no confidence label.
 - **Policy** in config: `off | ask | auto` (default `ask`). In `ask` mode the agent shows a token estimate computed by the CLI before reading anything.
 - **Enforcement:** the CLI enforces the policy in `lente docs read`. Where the harness supports it, a hook or extension adds a backstop (e.g. a Claude Code `PreToolUse` hook on reading `Docs/**`).
 - Within a feature folder, the newest spec version and `implementation-notes.md` take precedence over older specs.
@@ -295,7 +315,7 @@ Offered during `lente init`. **The default is none.**
 ## 10. Packaging & adapters (Q7, Q8, ADR-0004)
 
 - **The CLI** is a NuGet dotnet tool (`Lente.Cli`, command `lente`). **The skills** follow the Agent Skills `SKILL.md` standard.
-- **Adapters** are installed with `lente init --agent <name>`. They add harness-specific extras: hooks, LSP config, slash commands, question UIs.
+- **Adapters** are installed with `lente init --harness <name>`. They add harness-specific extras: hooks, LSP config, slash commands, question UIs.
   - **v1:** Claude Code (plugin: skill, docs-gate hook, C# LSP config); Pi (package: skill, extension gate).
   - **Later:** Codex, Cursor.
   - **v2 (host adapter):** VS Code extension, published to the VS Code Marketplace **and** Open VSX. It renders the site in a webview with CodeLens and a tree view, and calls the installed `lente`; it never bundles or reimplements the analysis.
@@ -353,7 +373,7 @@ Every milestone ends with a demo on Banderas. No dates; each should fit in about
 | **M4 Story + site** | Map mode, `annotations.json` + `lente verify`, `lente render`, Cytoscape/Alpine site | Click-through `understanding.html` of Banderas |
 | **M5 Polish + proof** | Components, levels + glossary, Pi adapter, freshness kit, the experiment and its README results, NuGet v1.0 | Published v1.0 with measured results |
 
-M0 and M2 should not be skipped. A polished M2 is a strong portfolio piece on its own. Each feature follows the Banderas pattern of a `spec.md` written first and `implementation-notes.md` written after.
+M0 and M2 should not be skipped. A polished M2 is a strong portfolio piece on its own. Each milestone is planned as a GitHub spec issue with child tickets, and each PR's description records what was built.
 
 ## 15. Deferred work
 
@@ -399,7 +419,7 @@ M0 and M2 should not be skipped. A polished M2 is a strong portfolio piece on it
 | Q6 | Code first, docs index if docs exist, `off/ask/auto` policy, CLI-enforced → ADR-0003 |
 | Q7 | dotnet tool + Claude Code plugin packaging |
 | Q8 | Portable core + thin adapters; v1 Claude Code + Pi; VS Code extension v2 → ADR-0004 |
-| Q9 | 7 lenses with confidence labels → ADR-0005 |
+| Q9 | 6 lenses with confidence labels → ADR-0005 (the docs index was later split out of the lenses; see §7) |
 | Q10 | Design doc + seed ADRs in Markdown |
 | Q11 | Commit config/facts/components; gitignore cache; story regenerated on purpose |
 | Q12 | `changes` since last look / `--since`; facts-vs-code check |
