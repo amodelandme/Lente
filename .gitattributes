@@ -1,0 +1,19 @@
+# LF everywhere, on every OS, so byte-for-byte comparisons hold on Windows CI.
+* text=auto eol=lf
+
+# Binary types: never touched by line-ending conversion or diffs.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.nupkg binary
+*.snk binary
+*.dll binary
+*.exe binary

@@ -38,8 +38,8 @@ Every dependency is code we ship, trust, and maintain. Lente is MIT-licensed and
 |---|---|
 | `Microsoft.CodeAnalysis.CSharp.Workspaces`, `Microsoft.CodeAnalysis.Workspaces.MSBuild` | Roslyn semantic analysis |
 | `Microsoft.Build.Locator` | Locate the SDK's MSBuild |
-| `System.CommandLine` | CLI parsing (check the current stable version before use) |
-| xUnit + Verify (tests only) | Unit and golden/snapshot tests |
+| `System.CommandLine` | CLI parsing (3.0.0 stable as of 2026-11-28) |
+| `xunit.v3` + `Verify.XunitV3` (tests only) | Unit and golden/snapshot tests, on Microsoft.Testing.Platform |
 | CSharpier (local tool) | Formatting gate |
 
 ## Front-end assets (`src/Lente.Site/assets/`)
