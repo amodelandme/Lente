@@ -31,6 +31,9 @@ jobs:
           echo "version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' global.json)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          # A private install dir hides the runner's preinstalled SDKs, so latestPatch can only find the pin.
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: ${{ steps.sdk.outputs.version }}
           cache: true
